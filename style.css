@@ -1,0 +1,797 @@
+/*
+  Dream Job Prompter
+
+  The interface follows the same rules as the coloring pages:
+  bold black outlines, flat fills, no shading.
+  Color only appears where a child would add it: on the crayons
+  and on the words the visitor puts into the prompt.
+*/
+
+:root {
+  --ink: #000;
+  --paper: #fff;
+  --grid: #e3ebf6;
+  --muted: #555;
+  --line: 3px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --crayon-h: 50px;
+  --slide: 14px;
+
+  /* Set by script.js to the chosen crayon's colors.
+     A job the visitor writes themselves gets a yellow highlighter. */
+  --answer: var(--ink);
+  --slot-color: var(--ink);
+  --slot-crayon: #ffd400;
+  --slot-tint: 35%;
+
+  /* Coloring page size: as tall as the screen allows */
+  --ratio: 0.5582;
+  --screen-h: 100vh;
+  --sheet-w: min(520px, max(280px, calc((var(--screen-h) - 140px) * var(--ratio))));
+
+  --font-print: "Andika", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font-hand: "Gochi Hand", "Marker Felt", "Comic Sans MS", cursive;
+}
+
+@supports (height: 100svh) {
+  :root { --screen-h: 100svh; }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-print);
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background-color: var(--paper);
+  /* Graph paper, like a school exercise book */
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+
+img,
+svg {
+  display: block;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), 1360px);
+  margin-inline: auto;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+  padding-block: 20px 0;
+}
+
+.brand {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.brand svg {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.site-header__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Language switch: BM | EN */
+.lang {
+  display: inline-flex;
+  flex: none;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+.lang__btn {
+  min-width: 52px;
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  cursor: pointer;
+}
+
+.lang__btn + .lang__btn {
+  border-left: 2px solid var(--ink);
+}
+
+.lang__btn[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.lang__btn:focus-visible {
+  outline: 3px dashed currentColor;
+  outline-offset: -7px;
+}
+
+/* ---------- Layout: options, prompt, coloring page ---------- */
+
+.layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "options"
+    "prompt"
+    "page";
+  gap: 32px;
+  align-content: start;
+  padding-block: 24px 48px;
+}
+
+.options {
+  grid-area: options;
+  min-width: 0;
+}
+
+.prompt-card {
+  grid-area: prompt;
+}
+
+.stage {
+  grid-area: page;
+}
+
+/* Tablets: options next to the prompt, coloring page underneath */
+@media (min-width: 720px) {
+  .layout {
+    grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+    grid-template-areas:
+      "options prompt"
+      "page page";
+    column-gap: 32px;
+    row-gap: 40px;
+    align-items: start;
+  }
+}
+
+/* Computers: all three side by side */
+@media (min-width: 1180px) and (min-aspect-ratio: 5/4) {
+  .layout {
+    grid-template-columns: 300px minmax(0, 1fr) var(--sheet-w);
+    grid-template-areas: "options prompt page";
+    column-gap: clamp(28px, 3vw, 48px);
+    padding-top: 28px;
+  }
+}
+
+/* ---------- Options ---------- */
+
+.question {
+  margin: 0;
+  font-size: clamp(1.875rem, 1.55rem + 1.1vw, 2.125rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.question__line {
+  display: block;
+  text-wrap: balance;
+}
+
+html[lang="ms"] .question {
+  font-size: 1.75rem;
+}
+
+.picker {
+  min-width: 0;
+  margin: 22px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.picker__legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.noscript {
+  font-weight: 700;
+}
+
+.crayons {
+  display: grid;
+  gap: 10px;
+  max-width: 480px;
+}
+
+.crayon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: calc(100% - var(--slide));
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.3, 0.7, 0.4, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The real radio button stays on top, invisible, so it keeps working
+   with touch, mouse, keyboard and screen readers. */
+.crayon input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.crayon__body {
+  flex: 1;
+  min-width: 0;
+  height: var(--crayon-h);
+  display: flex;
+  align-items: center;
+  padding: 6px 10px 6px 26px;
+  border: var(--line) solid var(--ink);
+  border-radius: 14px 3px 3px 14px;
+  /* Wrapper stripes at both ends of the crayon */
+  background:
+    linear-gradient(90deg, transparent 8px, var(--ink) 8px 10px, transparent 10px 14px, var(--ink) 14px 16px, transparent 16px),
+    linear-gradient(270deg, transparent 3px, var(--ink) 3px 5px, transparent 5px),
+    var(--crayon, #888);
+}
+
+.crayon__label {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.crayon__icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.crayon__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crayon__soon {
+  flex: none;
+  white-space: nowrap;
+  margin-left: auto;
+  padding: 3px 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+.crayon:not(.is-soon) .crayon__soon {
+  display: none;
+}
+
+.crayon__tip {
+  flex: none;
+  width: calc(var(--crayon-h) * 26 / 56);
+  height: var(--crayon-h);
+  margin-left: -3px;
+  overflow: visible;
+}
+
+.crayon__tip path {
+  fill: var(--crayon, #888);
+  stroke: var(--ink);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .crayon:hover {
+    transform: translateX(6px);
+  }
+}
+
+/* Chosen crayon: pulled out of the box, label filled in */
+.crayon.is-selected {
+  transform: translateX(var(--slide));
+}
+
+.crayon.is-selected .crayon__label {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.crayon input:focus-visible ~ .crayon__body {
+  outline: 3px dashed var(--ink);
+  outline-offset: 5px;
+}
+
+.options .btn--quiet {
+  margin-top: 18px;
+}
+
+/* ---------- Prompt card ---------- */
+
+.prompt-card {
+  min-width: 0;
+  align-self: start;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 8px;
+  container-type: inline-size;
+}
+
+.prompt-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 12px 20px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.prompt-card__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.prompt-card__hint {
+  max-width: 52ch;
+  margin: 0;
+  padding: 14px 20px 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.prompt-card__body {
+  padding: 14px 20px 24px;
+}
+
+.fields {
+  display: grid;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.field__label {
+  flex: none;
+  width: 5.1rem;
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+/* The Malay labels (Kerjaya, Tempat, Jantina) are a little longer */
+html[lang="ms"] .field__label {
+  width: 6rem;
+}
+
+/* The visitor "writes" on these lines, in crayon color */
+.field__input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 2px 6px 3px;
+  font-family: var(--font-hand);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  color: var(--answer);
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.field__input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.field__input:focus {
+  outline: none;
+  background: #fff6c9;
+  box-shadow: inset 0 -3px 0 var(--ink);
+}
+
+/* Gender: two pills, like answer choices on a worksheet */
+.field--gender {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.gender {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gender__option {
+  position: relative;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gender__option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.gender__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 18px 6px 14px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+.gender__pill svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.gender__option input:checked + .gender__pill {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.gender__option input:focus-visible + .gender__pill {
+  outline: 3px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .gender__option:hover .gender__pill {
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+}
+
+.prompt__text {
+  max-width: 62ch;
+  margin: 22px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* The parts of the prompt that come from the visitor */
+.slot {
+  padding: 0.05em 0.25em;
+  border-radius: 4px;
+  font-weight: 700;
+  color: var(--slot-color);
+  background: #f3f3f3;
+  background: color-mix(in srgb, var(--slot-crayon) var(--slot-tint), white);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.slot--empty {
+  font-weight: 400;
+  color: var(--muted);
+  background: transparent;
+  outline: 2px dashed #8a8a8a;
+  outline-offset: -2px;
+}
+
+/* A narrow prompt card gets slightly smaller text */
+@container (max-width: 420px) {
+  .prompt-card__hint {
+    font-size: 0.875rem;
+  }
+
+  .prompt__text {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .gender {
+    gap: 8px;
+  }
+
+  .gender__pill {
+    gap: 6px;
+    padding: 6px 12px 6px 10px;
+  }
+}
+
+/* ---------- Coloring sheet ---------- */
+
+.stage {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  scroll-margin-top: 12px;
+}
+
+.prompt-card {
+  scroll-margin-top: 12px;
+}
+
+.sheet {
+  position: relative;
+  width: min(100%, var(--sheet-w));
+  aspect-ratio: var(--ratio);
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Dashed "your page goes here" outline */
+.sheet[data-state="empty"]::before,
+.sheet[data-state="choose"]::before,
+.sheet[data-state="soon"]::before,
+.sheet[data-state="none"]::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 2px dashed var(--ink);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.sheet__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sheet[data-state="ready"] .sheet__img {
+  animation: appear 260ms ease-out;
+}
+
+.sheet[data-state="loading"] .sheet__img {
+  opacity: 0.25;
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+.sheet__message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 36px;
+  text-align: center;
+}
+
+.sheet[data-state="ready"] .sheet__message {
+  display: none;
+}
+
+.sheet__icon svg {
+  width: 88px;
+  height: 88px;
+  stroke-width: 1.5;
+}
+
+.sheet__title {
+  max-width: 18ch;
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.sheet__hint {
+  max-width: 22ch;
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.sheet__hint:empty {
+  display: none;
+}
+
+/* Until there is a picture, the sheet stays short when it sits below the rest */
+@media not all and (min-width: 1180px) and (min-aspect-ratio: 5/4) {
+  .sheet[data-state="empty"],
+  .sheet[data-state="choose"],
+  .sheet[data-state="soon"],
+  .sheet[data-state="none"] {
+    aspect-ratio: auto;
+    min-height: 300px;
+  }
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 22px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.btn svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.btn--small {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 0.9375rem;
+  border-width: 2px;
+}
+
+.btn--small svg {
+  width: 18px;
+  height: 18px;
+}
+
+.btn.is-done {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    color: var(--paper);
+    background: var(--ink);
+  }
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: 4px;
+}
+
+.btn--quiet {
+  min-height: 44px;
+  padding-inline: 10px;
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .btn--quiet:hover {
+    color: var(--ink);
+    background: transparent;
+    text-decoration-thickness: 3px;
+  }
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  padding-block: 0 28px;
+  font-size: 1rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

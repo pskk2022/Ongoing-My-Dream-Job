@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dream Job Prompter</title>
+  <meta name="description" content="Pick or write a dream job and a place, watch the prompt change to match, and see the robot coloring page. In English and Bahasa Melayu.">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Dream Job Prompter">
+  <meta property="og:description" content="Pick a dream job and see how the prompt for its robot coloring page is made.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='white'/%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='7.5' width='15' height='12' rx='3'/%3E%3Cpath d='M12 7.5V4.5M4.5 13H2.8M19.5 13h1.7M10 16.2c1.2.9 2.8.9 4 0'/%3E%3C/g%3E%3Ccircle cx='12' cy='3.3' r='1.4'/%3E%3Ccircle cx='9.3' cy='12.6' r='1.4'/%3E%3Ccircle cx='14.7' cy='12.6' r='1.4'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Gochi+Hand&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap site-header__row">
+      <p class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4.5" y="7.5" width="15" height="12" rx="3"/><path d="M12 7.5V4.5M4.5 13H2.8M19.5 13h1.7M10 16.2c1.2.9 2.8.9 4 0"/><circle cx="12" cy="3.3" r="1.2"/><circle cx="9.3" cy="12.6" r="1.3" fill="currentColor"/><circle cx="14.7" cy="12.6" r="1.3" fill="currentColor"/></svg>
+        <span data-i18n="brand">Dream Job Prompter</span>
+      </p>
+
+      <!-- Language switch: Bahasa Melayu / English -->
+      <div class="lang" role="group" aria-label="Bahasa / Language">
+        <button class="lang__btn" type="button" data-lang="ms" lang="ms" aria-label="Bahasa Melayu" aria-pressed="false">BM</button>
+        <button class="lang__btn" type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <!-- 1. Options: the crayon box -->
+    <section class="options" aria-labelledby="question">
+      <h1 class="question" id="question">
+        <span class="question__line" data-i18n="question1">When I grow up,</span>
+        <span class="question__line" data-i18n="question2">I want to be…</span>
+      </h1>
+
+      <fieldset class="picker" id="picker">
+        <legend class="picker__legend" data-i18n="pickCrayon">Pick a crayon:</legend>
+        <div class="crayons" id="crayons"></div>
+      </fieldset>
+      <noscript><p class="noscript">Turn on JavaScript to choose a job. / Hidupkan JavaScript untuk memilih kerjaya.</p></noscript>
+
+      <button class="btn btn--quiet" type="button" id="reset-btn" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g transform="rotate(-35 12 11)"><rect x="5" y="7" width="14" height="8" rx="2"/><path d="M10.5 7v8"/></g><path d="M5 20h14"/></svg>
+        <span data-i18n="startOver">Start over</span>
+      </button>
+    </section>
+
+    <!-- 2. The prompt: Job, Place and Gender are filled in here -->
+    <section class="prompt-card" id="prompt-card" aria-labelledby="prompt-title">
+      <div class="prompt-card__head">
+        <h2 class="prompt-card__title" id="prompt-title" data-i18n="promptTitle">Prompt</h2>
+        <button class="btn btn--small" type="button" id="copy-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/></svg>
+          <span id="copy-label" data-i18n="copy">Copy prompt</span>
+        </button>
+      </div>
+
+      <p class="prompt-card__hint" id="fields-hint" data-i18n="hint">Pick a crayon or write your own job and place, then choose male or female. Your choices fill the highlighted parts.</p>
+
+      <div class="prompt-card__body">
+        <div class="fields">
+          <div class="field">
+            <label class="field__label" for="job-input" data-i18n="jobLabel">Job:</label>
+            <input class="field__input" id="job-input" type="text" list="job-list" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" placeholder="write a job" data-i18n-placeholder="jobPlaceholder" aria-describedby="fields-hint">
+          </div>
+          <div class="field">
+            <label class="field__label" for="place-input" data-i18n="placeLabel">Place:</label>
+            <input class="field__input" id="place-input" type="text" list="place-list" maxlength="50" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="write a place" data-i18n-placeholder="placePlaceholder" aria-describedby="fields-hint">
+          </div>
+          <div class="field field--gender" role="radiogroup" aria-labelledby="gender-label">
+            <span class="field__label" id="gender-label" data-i18n="genderLabel">Gender:</span>
+            <div class="gender" id="gender">
+              <label class="gender__option">
+                <input type="radio" name="gender" value="male">
+                <span class="gender__pill">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10" cy="14" r="5.5"/><path d="M14 10 20 4M15 4h5v5"/></svg>
+                  <span data-i18n="male">Male</span>
+                </span>
+              </label>
+              <label class="gender__option">
+                <input type="radio" name="gender" value="female">
+                <span class="gender__pill">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V21M9 18h6"/></svg>
+                  <span data-i18n="female">Female</span>
+                </span>
+              </label>
+            </div>
+          </div>
+          <datalist id="job-list"></datalist>
+          <datalist id="place-list"></datalist>
+        </div>
+
+        <p class="prompt__text" id="prompt-text">A black and white vector line art illustration for a coloring book page, in a vertical A4 proportion with a clean white background, featuring a cute [ Gender ] mechanical robot floating and waving with one hand. The robot has large expressive chibi eyes, an antenna, and is wearing an outfit appropriate for its role as a [ Job ]. The background is filled with scattered, only seven floating items related to the [ Job ], all set inside [ Place ]. The entire image has bold outlines suitable for coloring, with no shading.</p>
+      </div>
+    </section>
+
+    <!-- 3. The coloring page -->
+    <section class="stage" id="stage" aria-labelledby="stage-title">
+      <h2 class="sr-only" id="stage-title" data-i18n="stageTitle">Coloring page</h2>
+
+      <div class="sheet" id="sheet" data-state="empty">
+        <img class="sheet__img" id="sheet-img" alt="" width="1438" height="2576" decoding="async" hidden>
+        <div class="sheet__message">
+          <span class="sheet__icon" id="sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="4.5" y="7.5" width="15" height="12" rx="3"/><path d="M12 7.5V4.5M4.5 13H2.8M19.5 13h1.7M10 16.2c1.2.9 2.8.9 4 0"/><circle cx="12" cy="3.3" r="1.2"/><circle cx="9.3" cy="12.6" r="1.3" fill="currentColor"/><circle cx="14.7" cy="12.6" r="1.3" fill="currentColor"/></svg></span>
+          <p class="sheet__title" id="sheet-title">Your coloring page shows up here.</p>
+          <p class="sheet__hint" id="sheet-hint">Pick a crayon or write a job.</p>
+        </div>
+      </div>
+
+      <p class="sr-only" role="status" aria-live="polite" id="status"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p data-i18n="footer">Happy coloring!</p>
+    </div>
+  </footer>
+</body>
+</html>
